@@ -1,0 +1,3 @@
+{"session":"sample-success","seq":1,"action":"build","target":"masked:a1b2c3d4e5f60718","result":"error"}
+{"session":"sample-success","seq":2,"action":"build","target":"masked:a1b2c3d4e5f60718","result":"error"}
+{"session":"sample-success","seq":3,"action":"build","target":"masked:a1b2c3d4e5f60718","result":"success"}
