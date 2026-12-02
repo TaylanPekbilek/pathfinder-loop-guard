@@ -51,3 +51,23 @@ Etiketler küçük ASCII harfiyle başlar ve en çok 64 karakterden oluşur. Dev
 - Bitişiklik her oturumda ayrı değerlendirilir. Aynı oturum, eylem, hedef ve sonuç sınıfı diziyi sürdürür. Anahtar değişince yeni dizi birden başlar. Sonuç değişikliği kendi başına doğrulanmış ilerleme sayılmaz.
 - Başarı, doğrulanmış ilerleme, bekleme ve periyodik sorgu mevcut diziyi temizler. Kapanış diziyi temizler ve oturumu kapatır.
 - Varsayılan eşik üçtür. `--threshold=N` ile en az iki olacak şekilde değiştirilebilir. Her dizi eşik aşıldığında değil, eşiğe ilk ulaştığında bir uyarı üretir.
+
+
+---
+
+## English
+
+Pathfinder Loop Guard is a local command-line tool for JSONL agent logs. It reports consecutive events with the same action, masked target, and outcome in one session when there is no verified progress. The default threshold is three and can be configured. A warning includes the repeat count, event range, and trigger reason.
+
+### Usage
+
+Requires Node.js 22 or later. From the repository folder, run:
+
+```sh
+node loop-guard.mjs examples/success.jsonl
+node loop-guard.mjs examples/loop.jsonl
+node loop-guard.mjs examples/loop.jsonl --threshold=4
+node --test loop-guard.test.mjs
+```
+
+Exit code `0` means no warnings or input errors. Code `1` means at least one warning. Code `2` means an input or usage error. Warnings are written as JSONL to standard output.
