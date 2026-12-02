@@ -1,12 +1,53 @@
 # Pathfinder Loop Guard
 
-Yerel JSONL kayıtlarında, aynı oturumda doğrulanmış ilerleme olmadan art arda tekrarlanan eylemleri algılar. Varsayılan eşik üçtür. Araç açıklanabilir bir uyarı üretir ve ajan akışını gözlemler.
+Yerel JSONL kayıtlarını okur ve oturum içinde doğrulanmış ilerleme olmadan art arda tekrarlanan işlemleri raporlar. Ajan akışı üzerinde yalnızca gözlem yapar.
 
-## Kullanım
+## Çalıştırma
 
-Node.js 22 veya üzeri gerekir.
+Node.js 22 veya üzeri yeterlidir. Proje klasöründen çalıştırın.
 
-```sh
+```powershell
+node loop-guard.mjs examples/success.jsonl
 node loop-guard.mjs examples/loop.jsonl
+node loop-guard.mjs examples/loop.jsonl --threshold=4
 node --test loop-guard.test.mjs
 ```
+
+İlk komut çıktı üretmez ve 0 ile çıkar. İkinci komut aşağıdaki uyarıyı üretir ve 1 ile çıkar. Dördüncü olay aynı dizide ikinci bir uyarı üretmez. Üçüncü komut eşiği dörde çıkarır ve uyarıyı dördüncü olayda üretir.
+
+```json
+{"session":"sample-loop","action":"build","target":"masked:a1b2c3d4e5f60718","result":"error","count":3,"first_seq":1,"last_seq":3,"reason":"consecutive_repetition_without_verified_progress"}
+```
+
+| Kod | Anlamı |
+|---|---|
+| 0 | Uyarı ve girdi hatası yok |
+| 1 | En az bir döngü uyarısı var |
+| 2 | Komut veya dosya hatası ya da en az bir hatalı olay var |
+
+Uyarılar standart çıktıya JSONL olarak, tanılar standart hata akışına yazılır. Girdi hatası varsa çıkış kodu 2 önceliklidir. Geçerli olaylardan üretilmiş uyarılar yine yazılır.
+
+## Olay sözleşmesi
+
+UTF-8 dosyada her dolu satır bir JSON nesnesidir.
+
+| Alan | Biçim ve anlam |
+|---|---|
+| `session` | Kayıt içinde benzersiz, hassas bilgi içermeyen oturum etiketi |
+| `seq` | Oturum içindeki pozitif güvenli JavaScript tamsayısı |
+| `action` | Eylem türü etiketi, örneğin `build` |
+| `target` | Üretici tarafından maskelenmiş sabit hedef kimliği. `masked:` önekini 16–64 küçük onaltılık karakter izler. |
+| `result` | Sonuç sınıfı etiketi. Tamamlanma için `success`, oturum kapanışı için `closed` kullanılır. |
+| `verified_progress` | İsteğe bağlı boolean. Üretici bir ilerleme sinyalini doğruladığında `true` yazar. |
+| `expected` | İsteğe bağlı. Açık bekleme için `wait`, periyodik sorgu için `poll`. |
+
+Etiketler küçük ASCII harfiyle başlar ve en çok 64 karakterden oluşur. Devamında küçük ASCII harfleri, rakam, alt çizgi ve kısa çizgi kullanılabilir. Üretici etiketleri sabit sınıflardan seçmeli ve hedefi dosyaya yazmadan önce maskelemelidir. Ek alanlar yok sayılır. Uyarılar yalnızca sözleşmedeki rapor alanlarından oluşturulur.
+
+## İşleme kuralları
+
+- Olay kimliği `session` ve `seq` çiftidir. Geçerli bir kimlik yeniden görülürse ilk kabul edilen olay geçerlidir.
+- Olaylar dosya sırasında okunur. Oturum içinde sıra numarası artar ve arada numara atlanabilir. Daha önce kabul edilmemiş eski bir sıra numarası satır numarasıyla raporlanır ve atlanır.
+- Boş satırlar atlanır. Bozuk JSON, geçersiz olay ve kapanıştan sonra yeni olay satır numarasıyla raporlanır. Bu satırlar sayacı değiştirmez ve sonraki satırlar işlenir.
+- Bitişiklik her oturumda ayrı değerlendirilir. Aynı oturum, eylem, hedef ve sonuç sınıfı diziyi sürdürür. Anahtar değişince yeni dizi birden başlar. Sonuç değişikliği kendi başına doğrulanmış ilerleme sayılmaz.
+- Başarı, doğrulanmış ilerleme, bekleme ve periyodik sorgu mevcut diziyi temizler. Kapanış diziyi temizler ve oturumu kapatır.
+- Varsayılan eşik üçtür. `--threshold=N` ile en az iki olacak şekilde değiştirilebilir. Her dizi eşik aşıldığında değil, eşiğe ilk ulaştığında bir uyarı üretir.
